@@ -9,7 +9,7 @@ pipeline {
         stage('Git Clone') {
             steps {
                 git branch: 'main',
-                url: 'https://github.com/suffixscope/01_products_api.git'
+                url: 'https://github.com/abhiramia05/01_products_api.git'
             }
         }
 
