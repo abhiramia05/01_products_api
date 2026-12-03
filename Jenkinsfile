@@ -13,19 +13,19 @@ pipeline {
             }
         }
 
-        stage('Maven Build') {
-            steps {
-                withCredentials([
-                    usernamePassword(
-                        credentialsId: 'rds-db',
-                        usernameVariable: 'DB_USERNAME',
-                        passwordVariable: 'DB_PASSWORD'
-                    )
-                ]) {
-                    sh 'mvn clean package'
-                }
-            }
+       stage('Maven Build') {
+    steps {
+        withCredentials([
+            usernamePassword(
+                credentialsId: 'rds-db',
+                usernameVariable: 'DB_USERNAME',
+                passwordVariable: 'DB_PASSWORD'
+            )
+        ]) {
+            sh 'mvn clean package'
         }
+    }
+}
 
         stage('Docker Image') {
             steps {
