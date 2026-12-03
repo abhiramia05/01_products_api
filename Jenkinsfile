@@ -1,21 +1,17 @@
 pipeline {
     agent any
 
-    tools {
-        maven "Maven-3.9.9"
-    }
-
     stages {
 
         stage('Git Clone') {
-    steps {
-        git branch: 'main',
-            url: 'https://github.com/abhiramia05/01_products_api.git'
-    }
-}
+            steps {
+                git branch: 'main',
+                    url: 'https://github.com/abhiramia05/01_products_api.git'
+            }
+        }
 
         stage('Maven Build') {
-    steps {
+            steps {
         withCredentials([
             usernamePassword(
                 credentialsId: 'rds-credentials',
