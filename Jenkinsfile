@@ -1,12 +1,16 @@
 pipeline {
     agent any
 
+    tools {
+        maven "Maven-3.9.9"
+    }
+
     stages {
 
         stage('Git Clone') {
             steps {
                 git branch: 'main',
-                    url: 'https://github.com/abhiramia05/01_products_api.git'
+                url: 'https://github.com/suffixscope/01_products_api.git'
             }
         }
 
@@ -14,23 +18,19 @@ pipeline {
             steps {
                 withCredentials([
                     usernamePassword(
-                        credentialsId: 'rds-credentials',
+                        credentialsId: 'rds-db',
                         usernameVariable: 'DB_USERNAME',
                         passwordVariable: 'DB_PASSWORD'
                     )
                 ]) {
-                    withEnv([
-                        'DB_URL=jdbc:mysql://products-db.cx4sqyw2snhj.ap-south-1.rds.amazonaws.com:3306/vinodses_ecomn'
-                    ]) {
-                        sh 'mvn clean package'
-                    }
+                    sh 'mvn clean package'
                 }
             }
         }
 
         stage('Docker Image') {
             steps {
-                sh 'docker build -t suffixscope/products_api:latest .'
+                sh 'docker build -t suffixscope/products_api .'
             }
         }
 
@@ -44,14 +44,13 @@ pipeline {
                 ]) {
                     sh '''
                         echo "$docker_pwd" | docker login -u suffixscope --password-stdin
-                        docker push suffixscope/products_api:latest
-                        docker logout
+                        docker push suffixscope/products_api
                     '''
                 }
             }
         }
 
-        stage('Kubernetes Deployment') {
+        stage('K8s Deployment') {
             steps {
                 sh 'kubectl apply -f Deployment.yml'
             }
