@@ -1,69 +1,60 @@
 pipeline {
     agent any
 
-    environment {
-        IMAGE = 'products-api'
-        CONTAINER = 'products-api'
+    tools {
+        maven "Maven-3.9.9"
     }
 
     stages {
 
-        stage('Git Checkout') {
+        stage('Git Clone') {
             steps {
                 git branch: 'main',
-                    url: 'https://github.com/abhiramia05/01_products_api.git'
+                    url: 'https://github.com/suffixscope/01_products_api.git'
             }
         }
 
-        stage('Maven Build') {
-    steps {
-        withCredentials([
-            string(
-                credentialsId: 'rds_db_password',
-                variable: 'RDS_DB_PASSWORD'
-            )
-        ]) {
-            sh '''
-                export SPRING_DATASOURCE_PASSWORD="$RDS_DB_PASSWORD"
-                mvn -B clean package
-            '''
-        }
-    }
-}
-
-        stage('Docker Build') {
-            steps {
-                sh 'docker build -t ${IMAGE}:${BUILD_NUMBER} .'
-            }
-        }
-
-        stage('Docker Deploy') {
+        stage('Maven Build and Test') {
             steps {
                 withCredentials([
-                    string(credentialsId: 'rds_db_password',
-                           variable: 'RDS_DB_PASSWORD')
+                    usernamePassword(
+                        credentialsId: 'rds-credentials',
+                        usernameVariable: 'DB_USERNAME',
+                        passwordVariable: 'DB_PASSWORD'
+                    )
                 ]) {
-                    sh '''
-                        docker rm -f ${CONTAINER} || true
-
-                        docker run -d \
-                        --name ${CONTAINER} \
-                        --restart unless-stopped \
-                        -p 8080:8080 \
-                        -e SPRING_DATASOURCE_PASSWORD="$RDS_DB_PASSWORD" \
-                        ${IMAGE}:${BUILD_NUMBER}
-                    '''
+                    withEnv([
+                        'DB_URL=jdbc:mysql://products-db.cx4sqyw2snhj.ap-south-1.rds.amazonaws.com:3306/YOUR_DATABASE_NAME'
+                    ]) {
+                        sh 'mvn clean package'
+                    }
                 }
             }
         }
 
-        stage('Verify Deployment') {
+        stage('Docker Image') {
             steps {
-                sh '''
-                    sleep 20
-                    docker ps
-                    docker logs --tail 40 ${CONTAINER}
-                '''
+                sh 'docker build -t suffixscope/products_api .'
+            }
+        }
+
+        stage('Docker Image Push') {
+            steps {
+                withCredentials([
+                    string(
+                        credentialsId: 'docker_pwd',
+                        variable: 'docker_pwd'
+                    )
+                ]) {
+                    sh 'echo "$docker_pwd" | docker login -u suffixscope --password-stdin'
+                    sh 'docker push suffixscope/products_api'
+                }
+            }
+        }
+
+        stage('Kubernetes Deployment') {
+            steps {
+                sh 'kubectl apply -f Deployment.yml'
             }
         }
     }
