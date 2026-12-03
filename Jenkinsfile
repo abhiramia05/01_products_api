@@ -16,10 +16,20 @@ pipeline {
         }
 
         stage('Maven Build') {
-            steps {
-                sh 'mvn clean package'
-            }
+    steps {
+        withCredentials([
+            string(
+                credentialsId: 'rds_db_password',
+                variable: 'RDS_DB_PASSWORD'
+            )
+        ]) {
+            sh '''
+                export SPRING_DATASOURCE_PASSWORD="$RDS_DB_PASSWORD"
+                mvn -B clean package
+            '''
         }
+    }
+}
 
         stage('Docker Build') {
             steps {
