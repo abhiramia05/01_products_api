@@ -1,9 +1,9 @@
-FROM openjdk:17
-
-COPY target/products_api.jar  /usr/app/
+FROM eclipse-temurin:17-jdk
 
 WORKDIR /usr/app/
 
-ENTRYPOINT ["java", "-jar", "products_api.jar"]
+COPY target/products_api.jar products_api.jar
 
 EXPOSE 8080
+
+ENTRYPOINT ["java", "-jar", "products_api.jar"]
