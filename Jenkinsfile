@@ -1,38 +1,48 @@
 pipeline {
     agent any
-    
-    tools{
-        maven "Maven-3.9.9"
-    }    
+
+    tools {
+        maven "Maven"
+    }
 
     stages {
+
         stage('Git Clone') {
             steps {
-               git branch: 'main', url: 'https://github.com/abhiramia05/01_products_api.git'
+                git branch: 'main',
+                url: 'https://github.com/abhiramia05/01_products_api.git'
             }
         }
-        stage('Maven Build'){
-            steps{
-             sh 'mvn clean package'
+
+        stage('Maven Build') {
+            steps {
+                sh 'mvn clean package'
             }
         }
-        stage('Docker Image'){
-            steps{
-             sh 'docker build -t abhiramianil146/products_api .'
+
+        stage('Docker Image') {
+            steps {
+                sh 'docker build -t abhiramianil146/products_api:latest .'
             }
         }
-        stage('Docker Image push'){
-            steps
-            withCredentials([string(credentialsId: 'docker_pwd', variable: 'docker_pwd')]) {
-                   sh 'docker login -u abhiramianil146 -p ${docker_pwd}'
-                   sh 'docker push abhiramianil146/products_api'
-            }
+
+        stage('Docker Image Push') {
+            steps {
+                withCredentials([
+                    string(credentialsId: 'docker_pwd', variable: 'docker_pwd')
+                ]) {
+                    sh '''
+                        echo "$docker_pwd" | docker login -u abhiramianil146 --password-stdin
+                        docker push abhiramianil146/products_api:latest
+                    '''
+                }
             }
         }
-        stage('k8s deployment'){
-            steps{
-             sh 'kubectl apply -f Deployment.yml'
+
+        stage('K8s Deployment') {
+            steps {
+                sh 'kubectl apply -f Deployment.yml'
             }
-        }        
+        }
     }
 }
