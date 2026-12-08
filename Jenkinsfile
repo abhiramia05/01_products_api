@@ -23,7 +23,21 @@ pipeline {
                 passwordVariable: 'DB_PASSWORD'
             )
         ]) {
-            sh 'mvn clean package'
+            sh '''
+                if [ -n "$DB_USERNAME" ]; then
+                    echo "DB_USERNAME is set"
+                else
+                    echo "DB_USERNAME is EMPTY"
+                fi
+
+                if [ -n "$DB_PASSWORD" ]; then
+                    echo "DB_PASSWORD is set"
+                else
+                    echo "DB_PASSWORD is EMPTY"
+                fi
+
+                mvn clean package
+            '''
         }
     }
 }
